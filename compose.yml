@@ -1,50 +1,128 @@
 name: stoat
 
 services:
+  # API server
+  api:
+    depends_on:
+      database:
+        condition: service_healthy
+      rabbit:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    image: ghcr.io/stoatchat/api:v0.11.1
+    restart: always
+    volumes:
+      - source: ./Revolt.toml
+        target: /Revolt.toml
+        type: bind
+
+  # File server
+  autumn:
+    depends_on:
+      createbuckets:
+        condition: service_started
+      database:
+        condition: service_healthy
+    image: ghcr.io/stoatchat/file-server:v0.11.1
+    restart: always
+    volumes:
+      - source: ./Revolt.toml
+        target: /Revolt.toml
+        type: bind
+
+  # Create buckets for minio.
+  createbuckets:
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      while ! /usr/bin/mc ready minio; do
+        /usr/bin/mc alias set minio http://minio:9000 minioautumn minioautumn;
+        echo 'Waiting minio...' && sleep 1;
+      done;
+      /usr/bin/mc mb minio/revolt-uploads;
+      exit 0;
+      "
+    image: docker.io/minio/mc
+
+  # Regular task daemon
+  crond:
+    depends_on:
+      database:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    image: ghcr.io/stoatchat/crond:v0.11.1
+    restart: always
+    volumes:
+      - source: ./Revolt.toml
+        target: /Revolt.toml
+        type: bind
+
   # MongoDB: Database
   database:
-    image: docker.io/mongo
+    healthcheck:
+      interval: 10s
+      retries: 5
+      start_period: 10s
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      timeout: 10s
+    image: docker.io/mongo:4
     restart: always
     volumes:
       - ./data/db:/data/db
-    healthcheck:
-      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
-      interval: 10s
-      timeout: 10s
-      retries: 5
-      start_period: 10s
 
-  # Redis: Event message broker & KV store
-  redis:
-    image: docker.io/eqalpha/keydb
+  # Events service
+  events:
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    image: ghcr.io/stoatchat/events:v0.11.1
     restart: always
-
-  # RabbitMQ: Internal message broker
-  rabbit:
-    image: docker.io/rabbitmq:4
-    restart: always
-    environment:
-      RABBITMQ_DEFAULT_USER: rabbituser
-      RABBITMQ_DEFAULT_PASS: rabbitpass
     volumes:
-      - ./data/rabbit:/var/lib/rabbitmq
-    healthcheck:
-      test: rabbitmq-diagnostics -q ping
-      interval: 10s
-      timeout: 10s
-      retries: 3
-      start_period: 20s
+      - source: ./Revolt.toml
+        target: /Revolt.toml
+        type: bind
+
+  # Tenor proxy
+  gifbox:
+    image: ghcr.io/stoatchat/gifbox:v0.11.1
+    restart: always
+    volumes:
+      - source: ./Revolt.toml
+        target: /Revolt.toml
+        type: bind
+
+  # Metadata and image proxy
+  january:
+    image: ghcr.io/stoatchat/proxy:v0.11.1
+    restart: always
+    volumes:
+      - source: ./Revolt.toml
+        target: /Revolt.toml
+        type: bind
+
+  livekit:
+    command: --config /etc/livekit.yml
+    image: ghcr.io/stoatchat/livekit-server:v1.9.6
+    ports:
+      - 7881:7881
+      - 50000-50100:50000-50100/udp
+    restart: always
+    volumes:
+      - ./livekit.yml:/etc/livekit.yml
 
   # MinIO: S3-compatible storage server
   minio:
-    image: docker.io/minio/minio
     command: server /data
-    volumes:
-      - ./data/minio:/data
     environment:
-      MINIO_ROOT_USER: minioautumn
-      MINIO_ROOT_PASSWORD: minioautumn
       MINIO_DOMAIN: minio
+      MINIO_ROOT_PASSWORD: minioautumn
+      MINIO_ROOT_USER: minioautumn
+    image: docker.io/minio/minio
     networks:
       default:
         aliases:
@@ -57,153 +135,62 @@ services:
           - banners.minio
           - emojis.minio
     restart: always
-
-  # Caddy: Web server
-  caddy:
-    image: docker.io/caddy
-    restart: always
-    env_file: .env.web
-    ports:
-      - "80:80"
-      - "443:443"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile
-      - ./data/caddy-data:/data
-      - ./data/caddy-config:/config
-
-  # API server
-  api:
-    image: ghcr.io/stoatchat/api:v0.11.1
-    depends_on:
-      database:
-        condition: service_healthy
-      redis:
-        condition: service_started
-      rabbit:
-        condition: service_healthy
-    volumes:
-      - type: bind
-        source: ./Revolt.toml
-        target: /Revolt.toml
-    restart: always
-
-  # Events service
-  events:
-    image: ghcr.io/stoatchat/events:v0.11.1
-    depends_on:
-      database:
-        condition: service_healthy
-      redis:
-        condition: service_started
-    volumes:
-      - type: bind
-        source: ./Revolt.toml
-        target: /Revolt.toml
-    restart: always
-
-  # File server
-  autumn:
-    image: ghcr.io/stoatchat/file-server:v0.11.1
-    depends_on:
-      database:
-        condition: service_healthy
-      createbuckets:
-        condition: service_started
-    volumes:
-      - type: bind
-        source: ./Revolt.toml
-        target: /Revolt.toml
-    restart: always
-
-  # Metadata and image proxy
-  january:
-    image: ghcr.io/stoatchat/proxy:v0.11.1
-    volumes:
-      - type: bind
-        source: ./Revolt.toml
-        target: /Revolt.toml
-    restart: always
-
-  # Tenor proxy
-  gifbox:
-    image: ghcr.io/stoatchat/gifbox:v0.11.1
-    volumes:
-      - type: bind
-        source: ./Revolt.toml
-        target: /Revolt.toml
-    restart: always
-
-  # Regular task daemon
-  crond:
-    image: ghcr.io/stoatchat/crond:v0.11.1
-    depends_on:
-      database:
-        condition: service_healthy
-      minio:
-        condition: service_started
-    volumes:
-      - type: bind
-        source: ./Revolt.toml
-        target: /Revolt.toml
-    restart: always
+      - ./data/minio:/data
 
   # Push notification daemon
   pushd:
-    image: ghcr.io/stoatchat/pushd:v0.11.1
     depends_on:
       database:
+        condition: service_healthy
+      rabbit:
         condition: service_healthy
       redis:
         condition: service_started
-      rabbit:
-        condition: service_healthy
+    image: ghcr.io/stoatchat/pushd:v0.11.1
+    restart: always
     volumes:
-      - type: bind
-        source: ./Revolt.toml
+      - source: ./Revolt.toml
         target: /Revolt.toml
+        type: bind
+
+  # RabbitMQ: Internal message broker
+  rabbit:
+    environment:
+      RABBITMQ_DEFAULT_PASS: rabbitpass
+      RABBITMQ_DEFAULT_USER: rabbituser
+    healthcheck:
+      interval: 10s
+      retries: 3
+      start_period: 20s
+      test: rabbitmq-diagnostics -q ping
+      timeout: 10s
+    image: docker.io/rabbitmq:4
+    restart: always
+    volumes:
+      - ./data/rabbit:/var/lib/rabbitmq
+
+  # Redis: Event message broker & KV store
+  redis:
+    image: docker.io/eqalpha/keydb
     restart: always
 
-   # Voice ingress daemon
+  # Voice ingress daemon
   voice-ingress:
-    image: ghcr.io/stoatchat/voice-ingress:v0.11.1
-    restart: always
     depends_on:
       database:
         condition: service_healthy
       rabbit:
         condition: service_healthy
-    volumes:
-      - type: bind
-        source: ./Revolt.toml
-        target: /Revolt.toml
-
-  livekit:
-    image: ghcr.io/stoatchat/livekit-server:v1.9.6
-    command: --config /etc/livekit.yml
-    volumes:
-      - ./livekit.yml:/etc/livekit.yml
-    ports:
-      - "7881:7881"
-      - "50000-50100:50000-50100/udp"
+    image: ghcr.io/stoatchat/voice-ingress:v0.11.1
     restart: always
-
-  # Create buckets for minio.
-  createbuckets:
-    image: docker.io/minio/mc
-    depends_on:
-      - minio
-    entrypoint: >
-      /bin/sh -c "
-      while ! /usr/bin/mc ready minio; do
-        /usr/bin/mc alias set minio http://minio:9000 minioautumn minioautumn;
-        echo 'Waiting minio...' && sleep 1;
-      done;
-      /usr/bin/mc mb minio/revolt-uploads;
-      exit 0;
-      "
+    volumes:
+      - source: ./Revolt.toml
+        target: /Revolt.toml
+        type: bind
 
   # Web App
   web:
+    env_file: .env.web
     image: ghcr.io/stoatchat/for-web:addb6b7
     restart: always
-    env_file: .env.web

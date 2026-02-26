@@ -1,0 +1,15 @@
+name: stoat
+
+services:
+  # Caddy: Web server
+  caddy:
+    env_file: .env.caddy
+    image: docker.io/caddy
+    ports:
+      - 80:80
+      - 443:443
+    restart: always
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - ./data/caddy-data:/data
+      - ./data/caddy-config:/config
