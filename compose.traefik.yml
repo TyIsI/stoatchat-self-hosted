@@ -1,0 +1,97 @@
+name: stoat
+
+services:
+  # API server
+  api:
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.stoat-api.rule=Host(`${STOAT_HOST}`) && PathPrefix(`/api`)
+      - traefik.http.routers.stoat-api.entryPoints=web,websecure
+      - traefik.http.routers.stoat-api.tls=true
+      - traefik.http.routers.stoat-api.tls.certresolver=lets-encrypt
+      - traefik.http.middlewares.stoat-api-strip-prefix.stripprefix.prefixes=/api
+      - traefik.http.routers.stoat-api.middlewares=stoat-api-strip-prefix@docker
+      - traefik.docker.network=proxy
+
+  # File server
+  autumn:
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.stoat-autumn.rule=Host(`${STOAT_HOST}`) && PathPrefix(`/autumn`)
+      - traefik.http.routers.stoat-autumn.entryPoints=web,websecure
+      - traefik.http.routers.stoat-autumn.tls=true
+      - traefik.http.routers.stoat-autumn.tls.certresolver=lets-encrypt
+      - traefik.http.middlewares.stoat-autumn-strip-prefix.stripprefix.prefixes=/autumn
+      - traefik.http.routers.stoat-autumn.middlewares=stoat-autumn-strip-prefix@docker
+      - traefik.docker.network=proxy
+
+  # Events service
+  events:
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.stoat-events.rule=Host(`${STOAT_HOST}`) && PathPrefix(`/ws`)
+      - traefik.http.routers.stoat-events.entryPoints=web,websecure
+      - traefik.http.routers.stoat-events.tls=true
+      - traefik.http.routers.stoat-events.tls.certresolver=lets-encrypt
+      - traefik.http.middlewares.stoat-events-strip-prefix.stripprefix.prefixes=/ws
+      - traefik.http.routers.stoat-events.middlewares=stoat-events-strip-prefix@docker
+      - traefik.docker.network=proxy
+
+  # Tenor proxy
+  gifbox:
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.stoat-gifbox.rule=Host(`${STOAT_HOST}`) && PathPrefix(`/gifbox`)
+      - traefik.http.routers.stoat-gifbox.entryPoints=web,websecure
+      - traefik.http.routers.stoat-gifbox.tls=true
+      - traefik.http.routers.stoat-gifbox.tls.certresolver=lets-encrypt
+      - traefik.http.middlewares.stoat-gifbox-strip-prefix.stripprefix.prefixes=/gifbox
+      - traefik.http.routers.stoat-gifbox.middlewares=stoat-gifbox-strip-prefix@docker
+      - traefik.docker.network=proxy
+
+  # Metadata and image proxy
+  january:
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.stoat-january.rule=Host(`${STOAT_HOST}`) && PathPrefix(`/january`)
+      - traefik.http.routers.stoat-january.entryPoints=web,websecure
+      - traefik.http.routers.stoat-january.tls=true
+      - traefik.http.routers.stoat-january.tls.certresolver=lets-encrypt
+      - traefik.http.middlewares.stoat-january-strip-prefix.stripprefix.prefixes=/january
+      - traefik.http.routers.stoat-january.middlewares=stoat-january-strip-prefix@docker
+      - traefik.docker.network=proxy
+
+  livekit:
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.stoat-livekit.rule=Host(`${STOAT_HOST}`) && PathPrefix(`/livekit`)
+      - traefik.http.routers.stoat-livekit.entryPoints=web,websecure
+      - traefik.http.routers.stoat-livekit.tls=true
+      - traefik.http.routers.stoat-livekit.tls.certresolver=lets-encrypt
+      - traefik.http.middlewares.stoat-livekit-strip-prefix.stripprefix.prefixes=/livekit
+      - traefik.http.routers.stoat-livekit.middlewares=stoat-livekit-strip-prefix@docker
+      - traefik.docker.network=proxy
+
+  # Voice ingress daemon
+  voice-ingress:
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.stoat-ingress.rule=Host(`${STOAT_HOST}`) && PathPrefix(`/ingress`)
+      - traefik.http.routers.stoat-ingress.entryPoints=web,websecure
+      - traefik.http.routers.stoat-ingress.tls=true
+      - traefik.http.routers.stoat-ingress.tls.certresolver=lets-encrypt
+      - traefik.http.middlewares.stoat-ingress-strip-prefix.stripprefix.prefixes=/ingress
+      - traefik.http.routers.stoat-ingress.middlewares=stoat-ingress-strip-prefix@docker
+      - traefik.docker.network=proxy
+
+  # Web App
+  web:
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.stoat-web.rule=Host(`${STOAT_HOST}`)
+      - traefik.http.routers.stoat-web.entryPoints=web,websecure
+      - traefik.http.routers.stoat-web.tls=true
+      - traefik.http.routers.stoat-web.tls.certresolver=lets-encrypt
+      - traefik.http.middlewares.stoat-web-strip-prefix.stripprefix.prefixes=/web
+      - traefik.http.routers.stoat-web.middlewares=stoat-web-strip-prefix@docker
+      - traefik.docker.network=proxy
