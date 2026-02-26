@@ -1,13 +1,14 @@
 <div align="center">
 <h1>
   Stoat Self-Hosted
-  
-  [![Stars](https://img.shields.io/github/stars/stoatchat/self-hosted?style=flat-square&logoColor=white)](https://github.com/stoatchat/self-hosted/stargazers)
-  [![Forks](https://img.shields.io/github/forks/stoatchat/self-hosted?style=flat-square&logoColor=white)](https://github.com/stoatchat/self-hosted/network/members)
-  [![Pull Requests](https://img.shields.io/github/issues-pr/stoatchat/self-hosted?style=flat-square&logoColor=white)](https://github.com/stoatchat/self-hosted/pulls)
-  [![Issues](https://img.shields.io/github/issues/stoatchat/self-hosted?style=flat-square&logoColor=white)](https://github.com/stoatchat/self-hosted/issues)
-  [![Contributors](https://img.shields.io/github/contributors/stoatchat/self-hosted?style=flat-square&logoColor=white)](https://github.com/stoatchat/self-hosted/graphs/contributors)
-  [![License](https://img.shields.io/github/license/stoatchat/self-hosted?style=flat-square&logoColor=white)](https://github.com/stoatchat/self-hosted/blob/main/LICENSE)
+
+[![Stars](https://img.shields.io/github/stars/stoatchat/self-hosted?style=flat-square&logoColor=white)](https://github.com/stoatchat/self-hosted/stargazers)
+[![Forks](https://img.shields.io/github/forks/stoatchat/self-hosted?style=flat-square&logoColor=white)](https://github.com/stoatchat/self-hosted/network/members)
+[![Pull Requests](https://img.shields.io/github/issues-pr/stoatchat/self-hosted?style=flat-square&logoColor=white)](https://github.com/stoatchat/self-hosted/pulls)
+[![Issues](https://img.shields.io/github/issues/stoatchat/self-hosted?style=flat-square&logoColor=white)](https://github.com/stoatchat/self-hosted/issues)
+[![Contributors](https://img.shields.io/github/contributors/stoatchat/self-hosted?style=flat-square&logoColor=white)](https://github.com/stoatchat/self-hosted/graphs/contributors)
+[![License](https://img.shields.io/github/license/stoatchat/self-hosted?style=flat-square&logoColor=white)](https://github.com/stoatchat/self-hosted/blob/main/LICENSE)
+
 </h1>
 Self-hosting Stoat using Docker
 </div>
@@ -26,6 +27,7 @@ This repository contains configurations and instructions that can be used for de
 
 ## Table of Contents
 
+- [Table of Contents](#table-of-contents)
 - [Deployment](#deployment)
 - [Updating](#updating)
 - [Additional Notes](#additional-notes)
@@ -223,7 +225,7 @@ Update the hostname used by the web server:
 
 ```diff
 # .env.web
-- HOSTNAME=http://example.com
+- HOSTNAME=example.com
 + HOSTNAME=:80
 ```
 
@@ -232,6 +234,7 @@ You can now reverse proxy to <http://localhost:1234>.
 > [!NOTE]
 > If you are using nginx as your reverse proxy, you will need to add the upgrade header configuration to allow websockets on /ws and /livekit, which are required for Stoat.
 > Example:
+>
 > ```
 > server {
 >     server_name stoat.example.com;
@@ -271,7 +274,6 @@ You can now reverse proxy to <http://localhost:1234>.
 >     . . . # The rest of your nginx configuration
 > }
 > ```
-
 
 ### Insecurely Expose the Database
 
@@ -316,6 +318,7 @@ services:
 ### Making Your Instance Invite-only
 
 Add the following section to your `Revolt.toml` file:
+
 ```toml
 [api.registration]
 # Whether an invite should be required for registration
