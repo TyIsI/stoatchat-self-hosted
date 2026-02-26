@@ -1,10 +1,26 @@
-data*
+*
+!.gitignore
 
-.env
-.env.web
-Revolt.toml
-livekit.yml
-Revolt.toml.old
-livekit.yml.old
+!.editorconfig
+!Caddyfile
+!LICENSE
+!README.md
 
+!compose.yml
+!compose.*.yml
 compose.override.yml
+
+!generate_config.sh
+!lib.sh
+
+!.github/
+!.github/guide/
+!.github/guide/*.webp
+!.github/workflows/
+!.github/workflows/*.yml
+
+!generate-config.d/
+!generate-config.d/*.sh
+
+!migrations/
+!migrations/*
